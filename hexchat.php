@@ -3,7 +3,7 @@
  * Plugin Name:       HexChat
  * Plugin URI:        https://github.com/hexf1ow/hexchat
  * Description:       AI chat widget for WordPress. Free, open source, bring your own API key. Answers from your own site content and hands over to a human when it is unsure.
- * Version:           0.5.0
+ * Version:           0.6.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Hex Flow
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HEXCHAT_VERSION', '0.5.0' );
+define( 'HEXCHAT_VERSION', '0.6.0' );
 define( 'HEXCHAT_FILE', __FILE__ );
 define( 'HEXCHAT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HEXCHAT_URL', plugin_dir_url( __FILE__ ) );
@@ -25,6 +25,7 @@ define( 'HEXCHAT_URL', plugin_dir_url( __FILE__ ) );
 require_once HEXCHAT_DIR . 'includes/class-hexchat-crypto.php';
 require_once HEXCHAT_DIR . 'includes/class-hexchat-store.php';
 require_once HEXCHAT_DIR . 'includes/class-hexchat-conversations.php';
+require_once HEXCHAT_DIR . 'includes/class-hexchat-delegation.php';
 require_once HEXCHAT_DIR . 'includes/class-hexchat-retrieval.php';
 require_once HEXCHAT_DIR . 'includes/providers/class-hexchat-provider.php';
 require_once HEXCHAT_DIR . 'includes/providers/class-hexchat-provider-openai.php';
@@ -170,6 +171,7 @@ function hexchat_boot() {
 	HexChat_Settings::init();
 	HexChat_Rest::init();
 	HexChat_Admin::init();
+	HexChat_Delegation::init();
 
 	// An update never runs the activation hook, so create the conversation
 	// tables here when the stored schema version is behind.

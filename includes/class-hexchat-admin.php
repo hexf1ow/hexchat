@@ -179,6 +179,13 @@ class HexChat_Admin {
 								$key   = (string) $row['status'];
 								$label = isset( $statuses[ $key ] ) ? $statuses[ $key ] : $key;
 								echo esc_html( $label );
+
+								if ( 'claimed' === $key && ! empty( $row['claimed_by'] ) ) {
+									$holder = get_userdata( (int) $row['claimed_by'] );
+									if ( $holder ) {
+										echo '<br /><small>' . esc_html( $holder->display_name ) . '</small>';
+									}
+								}
 								?>
 							</td>
 							<td><?php echo (int) $row['message_count']; ?></td>
@@ -272,6 +279,31 @@ class HexChat_Admin {
 			</table>
 
 			<h2><?php esc_html_e( 'Transcript', 'hexchat' ); ?></h2>
+
+			<?php
+			if ( isset( $_GET['hexchat_note'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$note    = sanitize_key( wp_unslash( $_GET['hexchat_note'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$notices = array(
+					'claimed'     => __( 'Claimed. It is yours to answer.', 'hexchat' ),
+					'answered'    => __( 'Marked as answered.', 'hexchat' ),
+					'needs_human' => __( 'Back in the queue for someone to pick up.', 'hexchat' ),
+					'ai'          => __( 'Handed back to the assistant.', 'hexchat' ),
+					'taken'       => __( 'Someone else is already answering this one.', 'hexchat' ),
+				);
+				if ( isset( $notices[ $note ] ) ) {
+					$type = ( 'taken' === $note ) ? 'warning' : 'success';
+					printf(
+						'<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
+						esc_attr( $type ),
+						esc_html( $notices[ $note ] )
+					);
+				}
+			}
+			?>
+
+			<div style="margin:12px 0 20px;">
+				<?php echo HexChat_Delegation::buttons( $conv ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built with esc_* inside. ?>
+			</div>
 			<div style="max-width:900px;">
 				<?php if ( empty( $rows ) ) : ?>
 					<p><em><?php esc_html_e( 'No messages recorded.', 'hexchat' ); ?></em></p>

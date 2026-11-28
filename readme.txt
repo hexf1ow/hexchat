@@ -4,7 +4,7 @@ Tags: chat, chatbot, ai, openai, assistant
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -76,6 +76,16 @@ It says so and offers to hand the question to a person. The system prompt forbid
 Yes, in a local table, with a retention setting (30 days by default) and no raw IP addresses — only a salted hash for rate limiting.
 
 == Changelog ==
+
+= 0.6.0 =
+* New: delegation. A conversation that the assistant cannot answer becomes "Needs human" and lands in a queue.
+* New: claim a chat before answering it, so two people never type the same reply. Somebody else's claim is protected — the second person is told it is taken.
+* New: the queue shows who holds a claimed chat.
+* New: one-line summary of what the visitor wants, written by the same AI provider the chat already uses, so the queue is readable at a glance.
+* New: email alert to the handover address the moment a chat needs a person, with a direct link to it. Sent once per conversation, not on every message.
+* New: buttons on the conversation — Claim this chat, Mark answered, Send back to queue, Let the assistant handle it.
+* Editors can work the queue; settings stay with administrators.
+* The summary and the alert run in the background so the visitor's reply is never held up.
 
 = 0.5.0 =
 * New: conversations are saved and grouped. A new HexChat menu lists every chat with its date, a one-line summary, the client, the status and the message count.

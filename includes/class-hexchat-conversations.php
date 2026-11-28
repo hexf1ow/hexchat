@@ -69,6 +69,9 @@ class HexChat_Conversations {
 			status VARCHAR(20) NOT NULL DEFAULT 'ai',
 			summary TEXT NULL,
 			client_id BIGINT UNSIGNED NULL,
+			claimed_by BIGINT UNSIGNED NULL,
+			claimed_at DATETIME NULL,
+			notified TINYINT(1) NOT NULL DEFAULT 0,
 			message_count INT NOT NULL DEFAULT 0,
 			page_url VARCHAR(255) NULL,
 			ip_hash CHAR(64) NULL,
@@ -77,6 +80,7 @@ class HexChat_Conversations {
 			PRIMARY KEY  (id),
 			UNIQUE KEY session_key (session_key),
 			KEY status (status),
+			KEY claimed_by (claimed_by),
 			KEY updated_at (updated_at)
 		) {$charset};";
 
@@ -197,6 +201,8 @@ class HexChat_Conversations {
 				$status = 'needs_human';
 			}
 
+			$was_ai = ( 'ai' === (string) $existing['status'] );
+
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->prepare(
 					"UPDATE {$table} SET message_count = message_count + 1, summary = %s, status = %s, updated_at = %s WHERE id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -206,6 +212,16 @@ class HexChat_Conversations {
 					$conversation_id
 				)
 			);
+
+			// Hand-over moment: summarise and alert once, on a background tick so
+			// the visitor's reply is not held up waiting for an AI summary.
+			if ( 'needs_human' === $status && $was_ai && class_exists( 'HexChat_Delegation' ) ) {
+				HexChat_Delegation::schedule( $conversation_id );
+			}
+		}
+
+		if ( ! $existing && $escalated && class_exists( 'HexChat_Delegation' ) ) {
+			HexChat_Delegation::schedule( $conversation_id );
 		}
 
 		if ( 'user' !== $role ) {
@@ -224,6 +240,95 @@ class HexChat_Conversations {
 				array( '%d' )
 			);
 		}
+	}
+
+	/**
+	 * Move a conversation to a new state.
+	 *
+	 * @param int    $id      Conversation row.
+	 * @param string $status  One of statuses().
+	 * @param int    $user_id Person claiming it, 0 for none.
+	 * @return bool
+	 */
+	public static function set_status( $id, $status, $user_id = 0 ) {
+		global $wpdb;
+
+		$statuses = self::statuses();
+
+		if ( ! isset( $statuses[ $status ] ) ) {
+			return false;
+		}
+
+		$table = $wpdb->prefix . self::TABLE;
+		$now   = current_time( 'mysql', true );
+
+		$data = array(
+			'status'     => $status,
+			'updated_at' => $now,
+		);
+		$fmt  = array( '%s', '%s' );
+
+		if ( 'claimed' === $status ) {
+			$data['claimed_by'] = absint( $user_id );
+			$data['claimed_at'] = $now;
+			$fmt[]              = '%d';
+			$fmt[]              = '%s';
+		} elseif ( 'ai' === $status ) {
+			// Back to the assistant: forget who held it, and allow a fresh alert.
+			$data['claimed_by'] = null;
+			$data['claimed_at'] = null;
+			$data['notified']   = 0;
+			$fmt[]              = '%d';
+			$fmt[]              = '%s';
+			$fmt[]              = '%d';
+		}
+
+		$done = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$table,
+			$data,
+			array( 'id' => absint( $id ) ),
+			$fmt,
+			array( '%d' )
+		);
+
+		return false !== $done;
+	}
+
+	/**
+	 * Replace the one-line summary.
+	 *
+	 * @param int    $id      Conversation row.
+	 * @param string $summary Summary text.
+	 * @return void
+	 */
+	public static function set_summary( $id, $summary ) {
+		global $wpdb;
+
+		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prefix . self::TABLE,
+			array( 'summary' => self::trim_summary( $summary ) ),
+			array( 'id' => absint( $id ) ),
+			array( '%s' ),
+			array( '%d' )
+		);
+	}
+
+	/**
+	 * Remember that the alert has been sent, so it is never sent twice.
+	 *
+	 * @param int $id Conversation row.
+	 * @return void
+	 */
+	public static function mark_notified( $id ) {
+		global $wpdb;
+
+		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prefix . self::TABLE,
+			array( 'notified' => 1 ),
+			array( 'id' => absint( $id ) ),
+			array( '%d' ),
+			array( '%d' )
+		);
 	}
 
 	/**
