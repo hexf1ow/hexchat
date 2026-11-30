@@ -418,13 +418,32 @@ class HexChat_Retrieval {
 		$context = '';
 		$sources = array();
 
+		$seen = array();
+
 		foreach ( $passages as $passage ) {
 			$block = "### " . $passage['title'] . "\n" . $passage['text'] . "\n\n";
 			if ( strlen( $context ) + strlen( $block ) > $budget ) {
 				break;
 			}
 			$context .= $block;
-			$sources[] = array(
+
+			/*
+			 * One entry per page, not per passage. A long page is split into
+			 * several chunks for the model, so a visitor was seeing the same
+			 * page listed two or three times under a single answer.
+			 */
+			$key = strtolower( (string) $passage['url'] );
+
+			if ( '' === $key ) {
+				$key = 'title:' . strtolower( (string) $passage['title'] );
+			}
+
+			if ( isset( $seen[ $key ] ) ) {
+				continue;
+			}
+
+			$seen[ $key ] = true;
+			$sources[]    = array(
 				'title' => $passage['title'],
 				'url'   => $passage['url'],
 			);

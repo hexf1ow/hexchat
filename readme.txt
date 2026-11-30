@@ -4,7 +4,7 @@ Tags: chat, chatbot, ai, openai, assistant
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.2
+Stable tag: 0.6.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -76,6 +76,10 @@ It says so and offers to hand the question to a person. The system prompt forbid
 Yes, in a local table, with a retention setting (30 days by default) and no raw IP addresses — only a salted hash for rate limiting.
 
 == Changelog ==
+
+= 0.6.3 =
+* Fix: the same page is no longer listed two or three times as a source under one answer. Long pages are split into several pieces for the assistant, and each piece was being counted as a separate source.
+* The assistant still reads every piece of the page — only the list of sources is de-duplicated.
 
 = 0.6.2 =
 * New: booking link. Add your calendar or booking page in Settings and the assistant offers it when a visitor asks for a call, demo, meeting or a person to speak to.
