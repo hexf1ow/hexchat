@@ -489,13 +489,19 @@ class HexChat_Conversations {
 
 		$query_params = array_merge( $params, array( $per_page, $offset ) );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		/*
+		 * Table names come from $wpdb->prefix and every visitor value is a %s/%d
+		 * placeholder, so this is prepared SQL. The sniffs cannot follow a query
+		 * assembled from fragments, so they are silenced for these four lines only.
+		 */
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $query_params ), ARRAY_A );
 
 		$count_sql = "SELECT COUNT(*) FROM {$conv} c LEFT JOIN {$clients} cl ON cl.id = c.client_id {$where}";
 		$total     = $params
-			? (int) $wpdb->get_var( $wpdb->prepare( $count_sql, $params ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			: (int) $wpdb->get_var( $count_sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			? (int) $wpdb->get_var( $wpdb->prepare( $count_sql, $params ) )
+			: (int) $wpdb->get_var( $count_sql );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		return array(
 			'rows'  => is_array( $rows ) ? $rows : array(),
@@ -637,12 +643,11 @@ class HexChat_Conversations {
 			$table = $wpdb->prefix . $name;
 			$stamp = ( self::TABLE_CLIENTS === $name ) ? 'last_seen' : 'updated_at';
 
-			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wpdb->prepare(
-					"DELETE FROM {$table} WHERE {$stamp} < DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					$days
-				)
-			);
+			// Table and column names are built here, never from input; the value is a placeholder.
+			$sql = 'DELETE FROM ' . $table . ' WHERE ' . $stamp . ' < DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)';
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+			$wpdb->query( $wpdb->prepare( $sql, $days ) );
 		}
 	}
 }

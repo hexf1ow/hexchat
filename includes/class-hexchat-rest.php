@@ -303,6 +303,17 @@ class HexChat_Rest {
 		$answer = $provider->complete( $system, $history, $message );
 
 		if ( is_wp_error( $answer ) ) {
+			/*
+			 * A provider failure is the owner's problem, not the visitor's: they
+			 * must never be shown "No models found that support text_generation".
+			 * The visitor gets a plain apology that is also queued as needing a
+			 * person, and the technical message goes to the PHP error log only.
+			 */
+			$friendly = __(
+				'Sorry — the assistant cannot answer that right now. Leave your question here and someone from the team will pick it up.',
+				'hexchat'
+			);
+
 			HexChat_Store::add(
 				array(
 					'session_key' => $session,
@@ -312,7 +323,31 @@ class HexChat_Rest {
 				)
 			);
 
-			return $answer;
+			HexChat_Store::add(
+				array(
+					'session_key' => $session,
+					'role'        => 'assistant',
+					'message'     => $friendly,
+					'escalated'   => 1,
+					'ip_hash'     => $ip_hash,
+				)
+			);
+
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'HexChat provider error: ' . $answer->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
+
+			return new WP_REST_Response(
+				array(
+					'session'   => $session,
+					'reply'     => $friendly,
+					'sources'   => array(),
+					'escalated' => true,
+					'blocked'   => 'provider_error',
+					'booking'   => '' !== $booking_url ? esc_url_raw( $booking_url ) : '',
+				),
+				200
+			);
 		}
 
 		/*

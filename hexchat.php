@@ -3,7 +3,7 @@
  * Plugin Name:       HexChat
  * Plugin URI:        https://github.com/hexf1ow/hexchat
  * Description:       AI chat widget for WordPress. Free, open source, bring your own API key. Answers from your own site content and hands over to a human when it is unsure.
- * Version:           0.6.3
+ * Version:           0.6.4
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Hex Flow
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HEXCHAT_VERSION', '0.6.3' );
+define( 'HEXCHAT_VERSION', '0.6.4' );
 define( 'HEXCHAT_FILE', __FILE__ );
 define( 'HEXCHAT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HEXCHAT_URL', plugin_dir_url( __FILE__ ) );
@@ -107,7 +107,65 @@ function hexchat_num( $key, $min = 1 ) {
 }
 
 /**
- * Build the configured provider instance.
+ * Which provider to use.
+ *
+ * An unsaved choice is not the same as a deliberate one: on WordPress 7.0+ the
+ * core AI Client is there, so a fresh install answers with no key and no
+ * third-party account. A saved choice always wins.
+ *
+ * @return string
+ */
+function hexchat_provider_slug() {
+	$saved = sanitize_key( (string) get_option( 'hexchat_provider', '' ) );
+
+	if ( in_array( $saved, array( 'openai', 'anthropic', 'gemini', 'wordpress' ), true ) ) {
+		return $saved;
+	}
+
+	return hexchat_core_ai_available() ? 'wordpress' : 'openai';
+}
+
+/**
+ * Whether WordPress's own AI Client can actually answer on this site.
+ *
+ * The function existing is not enough: a stock WordPress 7.0+ ships the client
+ * with no provider registered, and calling it then fails with
+ * "No models found". So the registry is asked, and only a configured provider
+ * counts.
+ *
+ * @return bool
+ */
+function hexchat_core_ai_available() {
+	if ( ! function_exists( 'wp_ai_client_prompt' ) ) {
+		return false;
+	}
+
+	if ( function_exists( 'wp_supports_ai' ) && ! wp_supports_ai() ) {
+		return false;
+	}
+
+	if ( ! class_exists( '\WordPress\AiClient\AiClient' ) ) {
+		return false;
+	}
+
+	try {
+		$registry = \WordPress\AiClient\AiClient::defaultRegistry();
+		$ids      = (array) $registry->getRegisteredProviderIds();
+
+		foreach ( $ids as $id ) {
+			if ( $registry->isProviderConfigured( $id ) ) {
+				return true;
+			}
+		}
+	} catch ( \Throwable $e ) {
+		return false;
+	}
+
+	return false;
+}
+
+/**
+ * Build the configured provider.
  *
  * @return HexChat_Provider|WP_Error
  */
@@ -116,11 +174,11 @@ function hexchat_provider() {
 	$base_url = (string) hexchat_opt( 'base_url' );
 	$model    = (string) hexchat_opt( 'model' );
 
-	if ( '' === $key && 'wordpress' !== hexchat_opt( 'provider' ) ) {
+	if ( '' === $key && 'wordpress' !== hexchat_provider_slug() ) {
 		return new WP_Error( 'hexchat_no_key', __( 'No API key saved yet.', 'hexchat' ) );
 	}
 
-	switch ( hexchat_opt( 'provider' ) ) {
+	switch ( hexchat_provider_slug() ) {
 		case 'wordpress':
 			return new HexChat_Provider_WP( $key, $model, $base_url );
 		case 'anthropic':
@@ -140,6 +198,16 @@ function hexchat_activate() {
 	HexChat_Conversations::install();
 
 	foreach ( hexchat_defaults() as $key => $value ) {
+		/*
+		 * Do not pre-set a provider. Writing 'openai' here would lock a fresh
+		 * install to a paid key even on WordPress 7.0+, where the core AI Client
+		 * can answer with no account at all. An empty value means "choose the
+		 * best that is available", which hexchat_provider_slug() resolves.
+		 */
+		if ( 'provider' === $key ) {
+			continue;
+		}
+
 		if ( false === get_option( 'hexchat_' . $key, false ) ) {
 			add_option( 'hexchat_' . $key, $value );
 		}
@@ -190,7 +258,7 @@ function hexchat_boot() {
 	// and a key is saved. An empty/missing value means "on", because WordPress
 	// writes an empty string for any registered option absent from a saved form.
 	$hexchat_flag = get_option( 'hexchat_enabled', '1' );
-	$hexchat_ready = HexChat_Crypto::has_api_key() || 'wordpress' === hexchat_opt( 'provider' );
+	$hexchat_ready = HexChat_Crypto::has_api_key() || 'wordpress' === hexchat_provider_slug();
 	if ( '0' !== (string) $hexchat_flag && $hexchat_ready ) {
 		add_action( 'wp_enqueue_scripts', 'hexchat_enqueue_widget' );
 		add_action( 'wp_footer', 'hexchat_render_mount' );

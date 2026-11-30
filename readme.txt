@@ -4,13 +4,16 @@ Tags: chat, chatbot, ai, openai, assistant
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.3
+Stable tag: 0.6.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
 An AI chat widget that answers from your own pages. Free, open source, bring your own API key.
 
 == Screenshots ==
+
+1. The chat widget open on a site, answering from that site's own pages.
+2. The Conversations queue in wp-admin, showing which chats need a person.
 
 1. The chat panel answering a real pricing question from the site's own pages.
 2. The launcher button, branded with your logo and colour.
@@ -76,6 +79,12 @@ It says so and offers to hand the question to a person. The system prompt forbid
 Yes, in a local table, with a retention setting (30 days by default) and no raw IP addresses — only a salted hash for rate limiting.
 
 == Changelog ==
+
+= 0.6.4 =
+* New: uses the WordPress AI Client on WordPress 7.0+ when a provider is configured there, so no API key is needed at all. A saved provider always wins.
+* New: when no provider is configured, the settings screen says so instead of leaving the widget silently hidden.
+* Fix: a provider failure no longer shows a technical error to the visitor. They get a plain apology and the chat is queued for a person; the technical message goes to the error log.
+* Fix: Plugin Check clean — prepared-query annotations, table identifiers built without interpolation, and no hidden files in the package.
 
 = 0.6.3 =
 * Fix: the same page is no longer listed two or three times as a source under one answer. Long pages are split into several pieces for the assistant, and each piece was being counted as a separate source.

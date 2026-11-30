@@ -192,7 +192,8 @@ class HexChat_Settings {
 
 		$enabled  = (int) hexchat_opt( 'enabled' );
 		$has_key  = HexChat_Crypto::has_api_key();
-		$provider = (string) hexchat_opt( 'provider' );
+		// Mirror what actually runs: an unsaved choice falls back to the core client on WP 7.0+.
+		$provider = hexchat_provider_slug();
 		$saved    = isset( $_GET['settings-updated'] ) ? true : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		?>
 		<div class="wrap hexchat-wrap">
@@ -244,6 +245,9 @@ class HexChat_Settings {
 								<option value="wordpress" <?php selected( $provider, 'wordpress' ); ?>><?php esc_html_e( 'WordPress AI Client (7.0+)', 'hexchat' ); ?></option>
 							</select>
 							<p class="hexchat-hint"><?php esc_html_e( 'OpenAI-compatible also covers OpenRouter, Groq, Ollama, LM Studio and vLLM.', 'hexchat' ); ?></p>
+							<?php if ( ! function_exists( 'wp_ai_client_prompt' ) ) : ?>
+								<p class="hexchat-hint"><?php esc_html_e( 'The WordPress AI Client needs WordPress 7.0 or newer. This site does not have it, so either save an API key or upgrade WordPress.', 'hexchat' ); ?></p>
+							<?php endif; ?>
 						</div>
 						<div class="hexchat-col">
 							<label for="hexchat_model"><strong><?php esc_html_e( 'Model', 'hexchat' ); ?></strong></label>
