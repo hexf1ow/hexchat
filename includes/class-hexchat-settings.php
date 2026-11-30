@@ -55,7 +55,10 @@ class HexChat_Settings {
 			return;
 		}
 
-		$css = '.hexchat-wrap{max-width:860px}.hexchat-card{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:18px 22px;margin:18px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}.hexchat-card h2{margin-top:0;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:#50575e}.hexchat-row{display:flex;gap:18px;flex-wrap:wrap}.hexchat-col{flex:1 1 240px}.hexchat-wrap input[type=text],.hexchat-wrap input[type=password],.hexchat-wrap input[type=number],.hexchat-wrap select,.hexchat-wrap textarea{width:100%;max-width:520px}.hexchat-wrap textarea{min-height:110px}.hexchat-hint{color:#646970;font-size:12px;margin:4px 0 0}.hexchat-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}.hexchat-badge.on{background:#d1f0d8;color:#146c2e}.hexchat-badge.off{background:#fde2e1;color:#8a1f1a}';
+		$css = '.hexchat-wrap{max-width:860px}.hexchat-card{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:18px 22px;margin:18px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}.hexchat-card h2{margin-top:0;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:#50575e}.hexchat-row{display:flex;gap:18px;flex-wrap:wrap}.hexchat-col{flex:1 1 240px}.hexchat-wrap input[type=text],.hexchat-wrap input[type=password],.hexchat-wrap input[type=number],.hexchat-wrap select,.hexchat-wrap textarea{width:100%;max-width:520px}.hexchat-wrap textarea{min-height:110px}.hexchat-hint{color:#646970;font-size:12px;margin:4px 0 0}.hexchat-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}.hexchat-badge.on{background:#d1f0d8;color:#146c2e}.hexchat-badge.off{background:#fde2e1;color:#8a1f1a}.hexchat-avatar-picker{display:flex;align-items:center;gap:14px;margin:6px 0 2px}.hexchat-avatar-preview{width:56px;height:56px;border-radius:50%;overflow:hidden;background:#fff;border:1px solid #dcdcde;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.hexchat-avatar-preview img{width:100%;height:100%;object-fit:cover;display:block}.hexchat-avatar-preview.is-empty img{object-fit:contain;padding:4px}';
+
+		// The media library is needed for the avatar uploader.
+		wp_enqueue_media();
 
 		wp_register_style( 'hexchat-admin', false, array(), HEXCHAT_VERSION );
 		wp_enqueue_style( 'hexchat-admin' );
@@ -71,9 +74,24 @@ class HexChat_Settings {
 			. "if(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)){s.style.background=v;}}"
 			. "i.addEventListener('input',u);i.addEventListener('change',u);})();";
 
+		$picker = "(function(){var h=document.getElementById('hexchat_avatar_id'),c=document.getElementById('hexchat-avatar-choose'),"
+			. "r=document.getElementById('hexchat-avatar-remove'),p=document.querySelector('.hexchat-avatar-preview');"
+			. "if(!h||!c||!window.wp||!wp.media){return;}var f=null;"
+			. "c.addEventListener('click',function(e){e.preventDefault();"
+			. "if(!f){f=wp.media({title:'Choose an avatar',button:{text:'Use this image'},library:{type:'image'},multiple:false});"
+			. "f.on('open',function(){try{f.content.mode('browse');}catch(e){}});"
+			. "f.on('select',function(){var a=f.state().get('selection').first().toJSON();"
+			. "var u=(a.sizes&&a.sizes.thumbnail)?a.sizes.thumbnail.url:a.url;"
+			. "h.value=a.id;if(p){p.classList.remove('is-empty');p.innerHTML='<img src=\\''+u+'\\' alt=\\'\\' />';}"
+			. "if(r){r.style.display='';}});}f.open();});"
+			. "if(r){r.addEventListener('click',function(e){e.preventDefault();h.value='';"
+			. "if(p){p.classList.add('is-empty');p.innerHTML='<img src=\\''+p.getAttribute('data-fallback')+'\\' alt=\\'\\' />';}"
+			. "r.style.display='none';});}})();";
+
 		wp_register_script( 'hexchat-admin', false, array(), HEXCHAT_VERSION, true );
 		wp_enqueue_script( 'hexchat-admin' );
 		wp_add_inline_script( 'hexchat-admin', $js );
+		wp_add_inline_script( 'hexchat-admin', $picker );
 	}
 
 	/**
@@ -102,6 +120,7 @@ class HexChat_Settings {
 			'position'       => 'position',
 			'strict_wall'    => 'int',
 			'logo_url'       => 'url',
+			'avatar_id'      => 'int',
 			'subtitle'       => 'text',
 		);
 
@@ -326,9 +345,31 @@ class HexChat_Settings {
 							<input type="hidden" name="hexchat_strict_wall" value="0" />
 							<p><label><input type="checkbox" name="hexchat_strict_wall" value="1" <?php checked( (string) get_option( 'hexchat_strict_wall', '0' ), '1' ); ?> /> <strong><?php esc_html_e( 'Strict knowledge wall (experimental)', 'hexchat' ); ?></strong></label></p>
 							<p class="hexchat-hint"><?php esc_html_e( 'Off is recommended. Off: the assistant answers naturally and politely declines anything unrelated. On: any reply that reuses too little of the site wording is replaced by a fixed refusal — stricter, but it also refuses greetings and some legitimate paraphrases.', 'hexchat' ); ?></p>
-							<label for="hexchat_logo_url"><strong><?php esc_html_e( 'Logo image URL', 'hexchat' ); ?></strong></label>
+							<strong><?php esc_html_e( 'Avatar', 'hexchat' ); ?></strong>
+							<?php
+							$avatar_id  = (int) hexchat_opt( 'avatar_id' );
+							$avatar_src = ( $avatar_id > 0 && wp_attachment_is_image( $avatar_id ) )
+								? (string) wp_get_attachment_image_url( $avatar_id, 'thumbnail' )
+								: '';
+							?>
+							<div class="hexchat-avatar-picker">
+								<span class="hexchat-avatar-preview<?php echo $avatar_src ? '' : ' is-empty'; ?>" data-fallback="<?php echo esc_url( HEXCHAT_URL . 'assets/img/logo.png' ); ?>">
+									<?php if ( $avatar_src ) : ?>
+										<img src="<?php echo esc_url( $avatar_src ); ?>" alt="" />
+									<?php else : ?>
+										<img src="<?php echo esc_url( HEXCHAT_URL . 'assets/img/logo.png' ); ?>" alt="" />
+									<?php endif; ?>
+								</span>
+								<span class="hexchat-avatar-buttons">
+									<input type="hidden" id="hexchat_avatar_id" name="hexchat_avatar_id" value="<?php echo esc_attr( $avatar_id > 0 ? $avatar_id : '' ); ?>" />
+									<button type="button" class="button" id="hexchat-avatar-choose"><?php esc_html_e( 'Upload or choose image', 'hexchat' ); ?></button>
+									<button type="button" class="button-link" id="hexchat-avatar-remove" style="margin-left:10px;<?php echo $avatar_src ? '' : 'display:none;'; ?>"><?php esc_html_e( 'Remove', 'hexchat' ); ?></button>
+								</span>
+							</div>
+							<p class="hexchat-hint"><?php esc_html_e( 'Shown in the launcher button and the chat header. A square image works best. Leave it empty to use the bundled Hex Flow mark.', 'hexchat' ); ?></p>
+							<label for="hexchat_logo_url"><strong><?php esc_html_e( 'Logo image URL (optional)', 'hexchat' ); ?></strong></label>
 							<input type="text" id="hexchat_logo_url" name="hexchat_logo_url" value="<?php echo esc_attr( hexchat_opt( 'logo_url' ) ); ?>" placeholder="<?php echo esc_attr( HEXCHAT_URL . 'assets/img/logo.png' ); ?>" />
-							<p class="hexchat-hint"><?php esc_html_e( 'Shown in the launcher button and the chat header. Leave empty to use the bundled Hex Flow robot mark.', 'hexchat' ); ?></p>
+							<p class="hexchat-hint"><?php esc_html_e( 'Only used when no avatar is uploaded.', 'hexchat' ); ?></p>
 							<label for="hexchat_subtitle"><strong><?php esc_html_e( 'Header subtitle', 'hexchat' ); ?></strong></label>
 							<input type="text" id="hexchat_subtitle" name="hexchat_subtitle" value="<?php echo esc_attr( hexchat_opt( 'subtitle' ) ); ?>" />
 							<p class="hexchat-hint"><?php esc_html_e( 'The small line under the chat title, e.g. "AI assistant · answers from this site".', 'hexchat' ); ?></p>

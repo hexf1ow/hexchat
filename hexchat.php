@@ -3,7 +3,7 @@
  * Plugin Name:       HexChat
  * Plugin URI:        https://github.com/hexf1ow/hexchat
  * Description:       AI chat widget for WordPress. Free, open source, bring your own API key. Answers from your own site content and hands over to a human when it is unsure.
- * Version:           0.6.0
+ * Version:           0.6.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Hex Flow
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HEXCHAT_VERSION', '0.6.0' );
+define( 'HEXCHAT_VERSION', '0.6.1' );
 define( 'HEXCHAT_FILE', __FILE__ );
 define( 'HEXCHAT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HEXCHAT_URL', plugin_dir_url( __FILE__ ) );
@@ -62,6 +62,7 @@ function hexchat_defaults() {
 		'retention_days' => 30,
 		'brand_colour'   => '',
 		'logo_url'       => '',
+		'avatar_id'      => 0,
 		'subtitle'       => 'AI assistant · answers from this site',
 		'position'       => 'right',
 		'title'          => 'Chat with us',
@@ -243,6 +244,21 @@ function hexchat_enqueue_widget() {
 		$logo = HEXCHAT_URL . 'assets/img/logo.png';
 	}
 
+	// An uploaded photo, if there is one, is what the visitor sees. It replaces
+	// the fixed mark in both the launcher and the chat header. Anything that is
+	// not a real image attachment is ignored, so a deleted file never leaves a
+	// broken picture on the site.
+	$avatar     = '';
+	$avatar_id  = (int) hexchat_opt( 'avatar_id' );
+
+	if ( $avatar_id > 0 && wp_attachment_is_image( $avatar_id ) ) {
+		$avatar = (string) wp_get_attachment_image_url( $avatar_id, 'thumbnail' );
+
+		if ( '' === $avatar ) {
+			$avatar = (string) wp_get_attachment_image_url( $avatar_id, 'medium' );
+		}
+	}
+
 	wp_localize_script(
 		'hexchat-widget',
 		'HexChatConfig',
@@ -255,6 +271,7 @@ function hexchat_enqueue_widget() {
 			'position'  => (string) hexchat_opt( 'position' ),
 			'brand'     => $brand,
 			'logo'      => esc_url_raw( $logo ),
+			'avatar'    => esc_url_raw( $avatar ),
 			'subtitle'  => (string) hexchat_opt( 'subtitle' ),
 			'handover'  => (string) hexchat_opt( 'handover_email' ),
 			'maxLength' => (int) hexchat_opt( 'max_message' ),

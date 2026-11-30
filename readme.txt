@@ -4,7 +4,7 @@ Tags: chat, chatbot, ai, openai, assistant
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.6.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -76,6 +76,11 @@ It says so and offers to hand the question to a person. The system prompt forbid
 Yes, in a local table, with a retention setting (30 days by default) and no raw IP addresses — only a salted hash for rate limiting.
 
 == Changelog ==
+
+= 0.6.1 =
+* New: upload your own avatar in Settings instead of using the fixed HexChat mark. Pick any image from the media library or upload a new one; it appears in the launcher button and the chat header, cropped to a circle.
+* New: Remove button puts the bundled mark back.
+* The logo URL field is still there as an optional fallback for anyone who prefers a hosted image.
 
 = 0.6.0 =
 * New: delegation. A conversation that the assistant cannot answer becomes "Needs human" and lands in a queue.

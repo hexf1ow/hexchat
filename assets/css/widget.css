@@ -368,11 +368,21 @@
   display: block;
 }
 .hc-launcher.is-open .hc-logo { display: none; }
+
+/* An uploaded photo fills the round slot instead of sitting inside it. */
+.hc-launcher .hc-logo.hc-photo {
+  object-fit: cover;
+  padding: 0;
+  background: transparent;
+}
+.hc-launcher.is-open .hc-logo.hc-photo { display: none; }
 .hc-avatar img {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   object-fit: contain;
+}
+.hc-avatar img.hc-photo { object-fit: cover; }
   background: #fff;
   display: block;
 }
