@@ -114,6 +114,7 @@ class HexChat_Settings {
 			'title'          => 'text',
 			'system_prompt'  => 'textarea',
 			'handover_email' => 'email',
+			'booking_url'    => 'url',
 			'index_types'    => 'array',
 			'retention_days' => 'int',
 			'brand_colour'   => 'colour',
@@ -375,6 +376,9 @@ class HexChat_Settings {
 							<p class="hexchat-hint"><?php esc_html_e( 'The small line under the chat title, e.g. "AI assistant · answers from this site".', 'hexchat' ); ?></p>
 							<label for="hexchat_handover_email"><strong><?php esc_html_e( 'Handover email', 'hexchat' ); ?></strong></label>
 							<input type="text" id="hexchat_handover_email" name="hexchat_handover_email" value="<?php echo esc_attr( hexchat_opt( 'handover_email' ) ); ?>" placeholder="info@example.com" />
+							<label for="hexchat_booking_url" style="display:block;margin-top:14px;"><strong><?php esc_html_e( 'Booking link (optional)', 'hexchat' ); ?></strong></label>
+							<input type="text" id="hexchat_booking_url" name="hexchat_booking_url" value="<?php echo esc_attr( hexchat_opt( 'booking_url' ) ); ?>" placeholder="https://calendar.app.google/..." />
+							<p class="hexchat-hint"><?php esc_html_e( 'Your calendar or booking page. When the visitor asks for a call, demo or meeting, the assistant offers this link and a "Book a call" button appears under the reply. Leave empty to switch it off.', 'hexchat' ); ?></p>
 						</div>
 					</div>
 				</div>

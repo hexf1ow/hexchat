@@ -288,6 +288,18 @@ class HexChat_Rest {
 		$system .= "\n\nWHAT IS WRITTEN ON THIS SITE (your only source of facts):\n" . $context;
 		$system .= "\n\n" . HexChat_Rest::rules();
 
+		// Booking: the calendar link is the customer's own page, so the assistant
+		// offers it rather than inventing times. The marker is stripped before the
+		// visitor sees anything; the widget turns it into a button.
+		$booking_url = trim( (string) hexchat_opt( 'booking_url' ) );
+
+		if ( '' !== $booking_url ) {
+			$system .= "\n\nBOOKING\n- If the visitor asks for a call, a demo, a meeting, "
+				. 'a quotation conversation, or asks to speak to a person, tell them they can '
+				. 'pick a time that suits. Never invent or list times yourself and never write '
+				. 'a URL. End that reply with the marker [[book]] on its own at the very end.';
+		}
+
 		$answer = $provider->complete( $system, $history, $message );
 
 		if ( is_wp_error( $answer ) ) {
@@ -340,9 +352,18 @@ class HexChat_Rest {
 					'sources'   => array(),
 					'escalated' => true,
 					'blocked'   => 'ungrounded',
+					// A dead end is exactly when a person helps, so the booking
+					// link is offered here too when one is configured.
+					'booking'   => '' !== $booking_url ? esc_url_raw( $booking_url ) : '',
 				),
 				200
 			);
+		}
+
+		$offer_booking = ( '' !== $booking_url && false !== strpos( $answer, '[[book]]' ) );
+
+		if ( $offer_booking ) {
+			$answer = trim( str_replace( '[[book]]', '', $answer ) );
 		}
 
 		$escalated = ( false !== stripos( $answer, 'pass this to a person' ) || false !== stripos( $answer, 'not sure' ) );
@@ -373,7 +394,8 @@ class HexChat_Rest {
 				'reply'     => $answer,
 				'sources'   => $src,
 				'escalated' => $escalated,
-			),
+				'booking'   => $offer_booking ? esc_url_raw( $booking_url ) : '',
+				),
 			200
 		);
 	}

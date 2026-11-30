@@ -132,6 +132,20 @@
     body.scrollTop = body.scrollHeight;
   }
 
+  function bookButton(url) {
+    var wrap = document.createElement('div');
+    wrap.className = 'hc-book-row';
+    var a = document.createElement('a');
+    a.className = 'hc-book';
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = CFG.bookLabel || 'Book a call';
+    wrap.appendChild(a);
+    body.appendChild(wrap);
+    body.scrollTop = body.scrollHeight;
+  }
+
   function open() {
     state.open = true;
     host.classList.add('hc-open');
@@ -207,6 +221,9 @@
         }
         bubble('bot', out.data.reply);
         state.messages.push({ role: 'assistant', content: out.data.reply });
+        if (out.data.booking) {
+          bookButton(out.data.booking);
+        }
         if (out.data.escalated && CFG.handover) {
           note('You can also email ' + CFG.handover + ' and a person will pick this up.');
         }

@@ -357,6 +357,27 @@
   }
 }
 
+/* Book a call button under a reply */
+.hc-book-row {
+  padding: 0 14px 12px;
+}
+.hc-book {
+  display: inline-block;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--hc-brand, #1f3864);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.hc-book:hover,
+.hc-book:focus {
+  filter: brightness(1.08);
+  color: #fff;
+}
+
 /* Logo in the launcher and header */
 .hc-launcher .hc-logo {
   width: 38px;
